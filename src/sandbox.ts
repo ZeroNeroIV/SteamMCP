@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
-import type { HostCall, RunOptions, RunResult } from "./sandbox-core.js";
+import { runCore, type HostCall, type RunOptions, type RunResult } from "./sandbox-core.js";
 
 export type { HostCall, RunOptions, RunResult } from "./sandbox-core.js";
 
@@ -15,6 +16,9 @@ const workerFile = fileURLToPath(new URL("./sandbox-worker.ts", import.meta.url)
  * hit QuickJS's interrupt checks cannot stall the server.
  */
 export function runInSandbox(code: string, o: RunOptions): Promise<RunResult> {
+  if (!existsSync(workerFile)) {
+    return runCore(code, o);
+  }
   return new Promise<RunResult>((resolve) => {
     const logs: string[] = [];
     let calls = 0;
