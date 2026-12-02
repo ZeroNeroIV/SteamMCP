@@ -17,6 +17,12 @@ export function createHttpApp(cfg: Config, deps: ServerDeps & { oauth?: OAuthOpt
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
 
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    next();
+  });
+
   app.use((req, res, next) => {
     const start = Date.now();
     res.on("finish", () => {
@@ -70,6 +76,8 @@ export function createHttpApp(cfg: Config, deps: ServerDeps & { oauth?: OAuthOpt
 
   // Stateless Streamable HTTP: a fresh server+transport per request (scales on Cloud Run).
   app.post("/mcp", guard, async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Vary", "Authorization");
     const creds = res.locals.oauthCreds as { apiKey?: string; steamId?: string } | undefined;
     const reqCfg: Config = creds ? { ...cfg, apiKey: creds.apiKey, defaultSteamId: creds.steamId } : cfg;
     const server = createServer({ config: reqCfg, fetcher: deps.fetcher });

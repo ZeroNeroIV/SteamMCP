@@ -75,7 +75,10 @@ export class SteamHttp {
       u.searchParams.set("key", this.apiKey);
     }
     await (u.hostname === "store.steampowered.com" ? this.store : this.web).take();
-    const res = await this.fetcher(u, { headers: { accept: "application/json" } });
+    const res = await this.fetcher(u, {
+      headers: { accept: "application/json" },
+      ...(this.fetcher === fetch ? { signal: AbortSignal.timeout(15_000) } : {}),
+    });
     if (!res.ok) throw new Error(`Steam responded ${res.status} for ${u.pathname}`);
     const body = (await res.json()) as unknown;
     this.cache.set(cacheKey, body);

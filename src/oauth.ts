@@ -330,6 +330,15 @@ ${error ? `<p class="err">${esc(error)}</p>` : ""}
     });
 
     app.post("/authorize", form, (req, res) => {
+      const secFetchSite = req.headers["sec-fetch-site"];
+      if (secFetchSite === "cross-site") {
+        return page(res, 403, '<h1>Forbidden</h1><p class="err">Cross-site request blocked.</p>');
+      }
+      const origin = req.headers.origin;
+      if (origin && origin !== new URL(this.baseUrl(req)).origin) {
+        return page(res, 403, '<h1>Forbidden</h1><p class="err">Invalid request origin.</p>');
+      }
+
       const p = authParams(req.body ?? {});
       const v = validateAuth(p);
       if (v.kind === "fatal") return page(res, 400, `<h1>Cannot continue</h1><p class="err">${esc(v.msg)}</p>`);
@@ -339,6 +348,12 @@ ${error ? `<p class="err">${esc(error)}</p>` : ""}
       const rawSid = typeof req.body?.steam_id === "string" ? req.body.steam_id.trim() : "";
       if (!rawKey) {
         return consent(res, p, v.client, "Please enter your Steam Web API key.", 400, rawSid);
+      }
+      if (rawKey.length > 128) {
+        return consent(res, p, v.client, "Steam Web API key is too long.", 400, rawSid);
+      }
+      if (rawSid.length > 256) {
+        return consent(res, p, v.client, "Steam ID is too long.", 400, "");
       }
 
       const payload: CodePayload = {
@@ -413,6 +428,10 @@ ${error ? `<p class="err">${esc(error)}</p>` : ""}
         const nowMs = this.now();
         for (const [k, exp] of this.usedCodes) if (exp * 1000 < nowMs) this.usedCodes.delete(k);
         if (this.usedCodes.has(code.jti)) return err(400, "invalid_grant", "Code already used");
+        if (this.usedCodes.size >= 10_000) {
+          const oldest = this.usedCodes.keys().next().value;
+          if (oldest !== undefined) this.usedCodes.delete(oldest);
+        }
         this.usedCodes.set(code.jti, code.exp);
         return void res.json(issue(code.ak, code.sid));
       }

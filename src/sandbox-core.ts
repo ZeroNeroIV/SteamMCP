@@ -81,6 +81,7 @@ export async function runCore(code: string, o: RunOptions): Promise<RunResult> {
     const task: Promise<void> = (async () => {
       try {
         if (++calls > o.maxCalls) throw new Error(`Call limit exceeded (${o.maxCalls} per execution)`);
+        if (args.length > 2 * 1024 * 1024) throw new Error("SDK call arguments too large");
         const res = await o.host(name, JSON.parse(args));
         const s = JSON.stringify(res === undefined ? null : res);
         settle(() => {

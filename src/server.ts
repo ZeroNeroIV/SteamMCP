@@ -62,7 +62,7 @@ export function createServer(deps: ServerDeps = {}): McpServer {
         "No network, filesystem or process access. Read-only. Limits: " +
         `${config.maxCallsPerExecution} SDK calls and ${config.executionTimeoutMs / 1000}s per execution. ` +
         "Use search_api first to see method signatures.",
-      inputSchema: { code: z.string().describe("Async function body. Example: const g = await steam.getOwnedGames({}); return g.games.length;") },
+      inputSchema: { code: z.string().max(32_000).describe("Async function body. Example: const g = await steam.getOwnedGames({}); return g.games.length;") },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async ({ code }) => {
