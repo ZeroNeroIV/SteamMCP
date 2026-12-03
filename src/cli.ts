@@ -9,7 +9,7 @@ const [cmd = "stdio", ...rest] = process.argv.slice(2);
 async function main() {
   switch (cmd) {
     case "stdio": {
-      const server = createServer();
+      const server = createServer({ allowLocalFs: true });
       await server.connect(new StdioServerTransport());
       console.error("steam-mcp: stdio ready");
       break;

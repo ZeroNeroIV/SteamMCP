@@ -1,13 +1,20 @@
-import type { Config } from "../config.js";
-import { SteamHttp } from "./http.js";
+import {
+  filterLibrary,
+  findSharedGames,
+  getAchievementProgress,
+  getCategories,
+  getInstalledGames,
+  getStoreItems,
+  getTags,
+  getWishlist,
+  resolveSteamId,
+  type Ctx,
+} from "./library.js";
+
+export { resolveSteamId, type Ctx };
 
 const WEB = "https://api.steampowered.com";
 const STORE = "https://store.steampowered.com";
-
-export interface Ctx {
-  http: SteamHttp;
-  cfg: Pick<Config, "defaultSteamId">;
-}
 
 export interface MethodSpec {
   /** Namespace.method as seen in the sandbox, e.g. "steam.getOwnedGames" */
@@ -16,18 +23,6 @@ export interface MethodSpec {
   /** TypeScript type of the single args object */
   params: string;
   impl: (ctx: Ctx, a: any) => Promise<unknown>;
-}
-
-const isId = (s: string) => /^\d{17}$/.test(s);
-
-export async function resolveSteamId(ctx: Ctx, input?: string): Promise<string> {
-  const v = input ?? ctx.cfg.defaultSteamId;
-  if (!v) throw new Error("No steamId given and no default Steam ID configured");
-  if (isId(v)) return v;
-  const vanity = v.replace(/^https?:\/\/steamcommunity\.com\/id\//, "").replace(/\/$/, "");
-  const r: any = await ctx.http.getJson(`${WEB}/ISteamUser/ResolveVanityURL/v1/`, { vanityurl: vanity }, { key: true });
-  if (r?.response?.success !== 1) throw new Error(`Could not resolve vanity URL "${v}"`);
-  return r.response.steamid as string;
 }
 
 const web = (ctx: Ctx, path: string, params: Record<string, unknown> = {}, key = true) =>
@@ -224,6 +219,54 @@ export const METHODS: MethodSpec[] = [
     doc: "Featured categories (specials, top sellers, new releases, coming soon).",
     params: "{ country?: string; language?: string }",
     impl: async (c, a) => store(c, "/api/featuredcategories", { cc: a.country ?? "us", l: a.language ?? "english" }),
+  },
+  {
+    name: "store.getCategories",
+    doc: "List Steam store categories (id and display name, e.g. Co-op, Full controller support, Family Sharing).",
+    params: "{ language?: string }",
+    impl: async (c, a) => getCategories(c, a.language),
+  },
+  {
+    name: "store.getTags",
+    doc: "List Steam store tags/genres (id and name, e.g. Fighting, 2D Fighter, RPG, Roguelike).",
+    params: "{ language?: string }",
+    impl: async (c, a) => getTags(c, a.language),
+  },
+  {
+    name: "store.getItems",
+    doc: "Batch store metadata (tags, categories, platforms, Steam Deck compat, reviews, optional prices) for up to hundreds of apps.",
+    params: "{ appIds: number[]; country?: string; language?: string; includeReviews?: boolean; includePrices?: boolean }",
+    impl: async (c, a) => getStoreItems(c, a),
+  },
+  {
+    name: "steam.filterLibrary",
+    doc: "Filter a player's owned games by Steam category names (e.g. 'Co-op', 'Full controller support'), tag/genre names (e.g. 'Fighting', 'RPG'), platform, Steam Deck status, playtime, free/paid, and review score.",
+    params: `{ ${SID}; includeFreeGames?: boolean; categories?: string[]; tags?: string[]; matchAll?: boolean; platform?: 'windows'|'mac'|'linux'; steamDeck?: 'verified'|'playable'; unplayed?: boolean; minHours?: number; maxHours?: number; isFree?: boolean; minReviewPercent?: number; sortBy?: 'playtime'|'name'|'reviews'; limit?: number; country?: string; language?: string }`,
+    impl: async (c, a) => filterLibrary(c, a),
+  },
+  {
+    name: "steam.findSharedGames",
+    doc: "Find games owned in common by 2+ players, optionally filtered by categories, tags, platform, or Steam Deck status.",
+    params: "{ steamIds: string[]; includeDefaultUser?: boolean; includeFreeGames?: boolean; categories?: string[]; tags?: string[]; matchAll?: boolean; platform?: 'windows'|'mac'|'linux'; steamDeck?: 'verified'|'playable'; sortBy?: 'playtime'|'name'|'reviews'; limit?: number }",
+    impl: async (c, a) => findSharedGames(c, a),
+  },
+  {
+    name: "steam.getWishlist",
+    doc: "Get a player's public wishlist enriched with current prices, discount percentages, reviews, and Steam Deck status.",
+    params: `{ ${SID}; onSaleOnly?: boolean; minDiscount?: number; country?: string; language?: string; limit?: number }`,
+    impl: async (c, a) => getWishlist(c, a),
+  },
+  {
+    name: "steam.getAchievementProgress",
+    doc: "Get a player's achievement completion %, rarest unlocked achievements, and easiest remaining achievements for a game.",
+    params: `{ appId: number; ${SID}; language?: string }`,
+    impl: async (c, a) => getAchievementProgress(c, a),
+  },
+  {
+    name: "steam.getInstalledGames",
+    doc: "List games currently installed on this PC (local stdio mode only; reads Steam libraryfolders.vdf / appmanifest_*.acf).",
+    params: "{ steamRoot?: string }",
+    impl: async (c, a) => getInstalledGames(c, a),
   },
   // ---- raw, schema-driven escape hatch (GET methods only) ----
   {

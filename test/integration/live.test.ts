@@ -75,6 +75,20 @@ keyless("live Steam (no key needed)", () => {
     expect(isError).toBeFalsy();
     expect(body.result).toBe(true);
   }, 30_000);
+
+  it("store.getCategories, store.getTags, and store.getItems", async () => {
+    const { body, isError } = await exec(`
+      const [cats, tags, items] = await Promise.all([
+        store.getCategories({}),
+        store.getTags({}),
+        store.getItems({ appIds: [730, 1364780] })
+      ]);
+      return { cats: cats.length, tags: tags.length, items: items.map(i => i.name) };`);
+    expect(isError).toBeFalsy();
+    expect(body.result.cats).toBeGreaterThan(10);
+    expect(body.result.tags).toBeGreaterThan(100);
+    expect(body.result.items).toHaveLength(2);
+  }, 30_000);
 });
 
 keyed("live Steam (API key)", () => {

@@ -24,7 +24,7 @@ return top.map((g) => ({
 
 ## Features
 
-- **Curated SDK + Raw Escape Hatch**: 20+ typed wrappers (`steam.*` and `store.*`) plus `steam.raw.listMethods` and `steam.raw.call` backed by Steam's `GetSupportedAPIList` (restricted to `GET` methods).
+- **Curated SDK + Raw Escape Hatch**: 28+ typed wrappers (`steam.*` and `store.*`)—including `steam.filterLibrary` (by category names, tags, Steam Deck, platform, playtime, reviews), `steam.findSharedGames`, `steam.getWishlist`, `steam.getAchievementProgress`, `steam.getInstalledGames` (local `stdio`), batch `store.getItems`, `store.getCategories`, and `store.getTags`—plus `steam.raw.listMethods` and `steam.raw.call` backed by Steam's `GetSupportedAPIList` (restricted to `GET` methods).
 - **Isolated Sandbox**: QuickJS (WASM) inside a `worker_threads` worker with no network, filesystem, or process access; 64 MB memory cap; 50 SDK calls/execution; and hard worker termination on timeout.
 - **Rate Limiting & Caching**: Separate token-bucket limiters for the Steam Web API and Store API, plus a 60 s in-memory TTL cache per request.
 - **Dual Transports**: `stdio` for local clients and stateless Streamable HTTP (`/mcp`) for remote hosting.

@@ -34,9 +34,9 @@ export class TtlCache {
     }
     return e.v;
   }
-  set(k: string, v: unknown): void {
+  set(k: string, v: unknown, ttlMs = this.ttlMs): void {
     if (this.m.size >= this.max) this.m.delete(this.m.keys().next().value as string);
-    this.m.set(k, { exp: Date.now() + this.ttlMs, v });
+    this.m.set(k, { exp: Date.now() + ttlMs, v });
   }
 }
 
@@ -47,19 +47,21 @@ export class SteamHttp {
   private web = new TokenBucket(20, 10);
   private store = new TokenBucket(10, 0.6);
   private cache: TtlCache;
+  readonly metadataTtlMs: number;
   constructor(
     private apiKey: string | undefined,
     cacheTtlMs: number,
     private fetcher: Fetcher = fetch,
   ) {
     this.cache = new TtlCache(cacheTtlMs);
+    this.metadataTtlMs = Math.max(cacheTtlMs, 3_600_000);
   }
 
   hasKey(): boolean {
     return !!this.apiKey;
   }
 
-  async getJson(url: string, params: Record<string, unknown> = {}, opts: { key?: boolean } = {}): Promise<unknown> {
+  async getJson(url: string, params: Record<string, unknown> = {}, opts: { key?: boolean; ttlMs?: number } = {}): Promise<unknown> {
     const u = new URL(url);
     if (u.protocol !== "https:" || !ALLOWED_HOSTS.has(u.hostname)) {
       throw new Error(`Host not allowed: ${u.hostname}`);
@@ -81,7 +83,7 @@ export class SteamHttp {
     });
     if (!res.ok) throw new Error(`Steam responded ${res.status} for ${u.pathname}`);
     const body = (await res.json()) as unknown;
-    this.cache.set(cacheKey, body);
+    this.cache.set(cacheKey, body, opts.ttlMs);
     return body;
   }
 }

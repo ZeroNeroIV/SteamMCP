@@ -10,12 +10,13 @@ const MAX_OUTPUT_CHARS = 100_000;
 export interface ServerDeps {
   config?: Config;
   fetcher?: Fetcher;
+  allowLocalFs?: boolean;
 }
 
 export function createServer(deps: ServerDeps = {}): McpServer {
   const config = deps.config ?? loadConfig();
   const http = new SteamHttp(config.apiKey, config.cacheTtlMs, deps.fetcher);
-  const ctx: Ctx = { http, cfg: config };
+  const ctx: Ctx = { http, cfg: config, allowLocalFs: deps.allowLocalFs };
   const byName = new Map(METHODS.map((m) => [m.name, m]));
   const declarations = renderDeclarations();
 
