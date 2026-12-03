@@ -9,6 +9,7 @@ export type { HostCall, RunOptions, RunResult } from "./sandbox-core.js";
 const KILL_GRACE_MS = 1000;
 
 const workerFile = fileURLToPath(new URL("./sandbox-worker.ts", import.meta.url));
+const workerCoreFile = fileURLToPath(new URL("./sandbox-core.ts", import.meta.url));
 
 /**
  * Execute untrusted code in a QuickJS sandbox living in a worker thread.
@@ -16,7 +17,7 @@ const workerFile = fileURLToPath(new URL("./sandbox-worker.ts", import.meta.url)
  * hit QuickJS's interrupt checks cannot stall the server.
  */
 export function runInSandbox(code: string, o: RunOptions): Promise<RunResult> {
-  if (!existsSync(workerFile)) {
+  if (process.env.VERCEL || !existsSync(workerFile) || !existsSync(workerCoreFile)) {
     return runCore(code, o);
   }
   return new Promise<RunResult>((resolve) => {
