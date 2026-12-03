@@ -296,7 +296,7 @@ export class OAuth {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("X-Frame-Options", "DENY");
-      res.setHeader("Referrer-Policy", "no-referrer");
+      res.setHeader("Referrer-Policy", "same-origin");
       res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https: http:; frame-ancestors 'none'; base-uri 'none'");
       res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Steam MCP</title>
 <style>body{font-family:system-ui,sans-serif;max-width:28rem;margin:4rem auto;padding:0 1rem;color:#1b2838}input,button{font:inherit;padding:.6rem;width:100%;box-sizing:border-box;margin-top:.5rem}button{background:#1b2838;color:#fff;border:0;cursor:pointer}.err{color:#b00020}code{background:#eee;padding:0 .25rem}</style></head><body>${body}</body></html>`);
@@ -335,7 +335,7 @@ ${error ? `<p class="err">${esc(error)}</p>` : ""}
         return page(res, 403, '<h1>Forbidden</h1><p class="err">Cross-site request blocked.</p>');
       }
       const origin = req.headers.origin;
-      if (origin && origin !== new URL(this.baseUrl(req)).origin) {
+      if (origin && !(origin === "null" && secFetchSite === "same-origin") && origin !== new URL(this.baseUrl(req)).origin) {
         return page(res, 403, '<h1>Forbidden</h1><p class="err">Invalid request origin.</p>');
       }
 

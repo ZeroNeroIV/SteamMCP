@@ -264,6 +264,41 @@ describe("authorize endpoint", () => {
     expect(html).toContain("Please enter your Steam Web API key");
     expect(html).toContain("76561198000000009");
   });
+  it("sets Referrer-Policy: same-origin on /authorize and validates Origin on POST", async () => {
+    const h = await start();
+    const c = (await register(h)).body;
+    const { challenge } = pkce();
+    const q = new URLSearchParams({
+      client_id: c.client_id, redirect_uri: REDIRECT, response_type: "code",
+      code_challenge: challenge, code_challenge_method: "S256", state: "s",
+    });
+    const pageRes = await fetch(`${h.base}/authorize?${q}`);
+    expect(pageRes.status).toBe(200);
+    expect(pageRes.headers.get("referrer-policy")).toBe("same-origin");
+
+    const form = {
+      client_id: c.client_id,
+      redirect_uri: REDIRECT,
+      response_type: "code",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      state: "st4te",
+      steam_api_key: "USER-KEY-1",
+      steam_id: "76561198000000001",
+    };
+
+    const evilOrigin = await post(`${h.base}/authorize`, form, { origin: "https://evil.example" });
+    expect(evilOrigin.status).toBe(403);
+
+    const nullOriginNoSecFetch = await post(`${h.base}/authorize`, form, { origin: "null" });
+    expect(nullOriginNoSecFetch.status).toBe(403);
+
+    const sameOrigin = await post(`${h.base}/authorize`, form, { origin: new URL(h.base).origin });
+    expect(sameOrigin.status).toBe(302);
+
+    const nullOriginSameSite = await post(`${h.base}/authorize`, form, { origin: "null", "sec-fetch-site": "same-origin" });
+    expect(nullOriginSameSite.status).toBe(302);
+  });
 });
 
 describe("token endpoint", () => {
